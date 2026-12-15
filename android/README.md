@@ -8,8 +8,7 @@ can be used on the same machine:
 | `setup-android.sh` | Android Studio + SDK |
 | `setup-android-expo.sh` | Expo / React Native, emulator only, no Android Studio |
 
-Layout: Studio in `~/opt`, SDK and Gradle cache in `/goinfre` (see the
-[top-level README](../README.md) for why).
+Layout: Studio in `~/opt`, SDK and Gradle cache in `/goinfre`.
 
 ## Expo (no Android Studio)
 
