@@ -21,14 +21,32 @@ MIN_RECOMMENDED_MIB = 4096
 meminfo = File.read("/proc/meminfo")
 mem_total_mib = meminfo[/MemTotal:\s+(\d+)/, 1].to_i / 1024
 mem_avail_mib = meminfo[/MemAvailable:\s+(\d+)/, 1].to_i / 1024
-default_mem_mib = [mem_total_mib / 2, mem_avail_mib - HOST_MARGIN_MIB].min
+# If the VM already exists, keep its memory: this file is read again on every
+# command, and while the VM runs, its own RAM isn't counted as available, so
+# recomputing would shrink it on each reload.
+vm_id_file = File.join(__dir__, ".vagrant", "machines", "default", "virtualbox", "id")
+current_mem_mib = nil
+vm_running = false
+if File.file?(vm_id_file)
+  info = begin
+    `VBoxManage showvminfo #{File.read(vm_id_file).strip} --machinereadable 2>/dev/null`
+  rescue SystemCallError
+    ""
+  end
+  current_mem_mib = info[/^memory=(\d+)/, 1]&.to_i
+  vm_running = info[/^VMState="(\w+)"/, 1] == "running"
+end
+# RAM the VM can use: what's free, plus what it already holds if running
+spare_mib = mem_avail_mib + (vm_running ? current_mem_mib.to_i : 0) - HOST_MARGIN_MIB
+
+default_mem_mib = current_mem_mib || [mem_total_mib / 2, spare_mib].min
 VM_MEMORY = ENV.fetch("VM_MEMORY", default_mem_mib.to_s)
 VM_CPUS = ENV.fetch("VM_CPUS", [Etc.nprocessors / 2, 1].max.to_s)
 
 if ARGV[0] == "up" || ARGV[0] == "reload"
-  if VM_MEMORY.to_i > mem_avail_mib - HOST_MARGIN_MIB
-    warn "WARNING: VM_MEMORY=#{VM_MEMORY} MiB but only #{mem_avail_mib} MiB available on the host " \
-         "(keeping #{HOST_MARGIN_MIB} for it). The host may swap or kill processes."
+  if VM_MEMORY.to_i > spare_mib
+    warn "WARNING: VM_MEMORY=#{VM_MEMORY} MiB but the host can only spare #{spare_mib} MiB " \
+         "(keeping #{HOST_MARGIN_MIB} for itself). The host may swap or kill processes."
   end
   if VM_MEMORY.to_i < MIN_RECOMMENDED_MIB
     warn "WARNING: VM gets #{VM_MEMORY} MiB (< #{MIN_RECOMMENDED_MIB}). Close some apps " \
@@ -36,8 +54,9 @@ if ARGV[0] == "up" || ARGV[0] == "reload"
   end
 end
 
-# Host folder mounted at the same path under the VM user's home
-SYNC_DIR = ENV.fetch("SYNC_DIR", File.expand_path("~/Documents"))
+# Host folder mounted at ~/<its name> in the VM (e.g. a repo cloned in /goinfre).
+# Read on every command: pass it again on each `up` / `reload`.
+SYNC_DIR = File.expand_path(ENV.fetch("SYNC_DIR", "~/Documents"))
 abort "SYNC_DIR not found: #{SYNC_DIR}" unless File.directory?(SYNC_DIR)
 
 PROFILES = ENV.fetch("VM_PROFILES", "").split(/[,\s]+/).reject(&:empty?)

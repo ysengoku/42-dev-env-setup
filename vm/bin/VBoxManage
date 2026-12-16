@@ -1,0 +1,7 @@
+#!/bin/sh
+# Vagrant's AppImage passes its LD_PRELOAD (libunionpreload.so) and
+# LD_LIBRARY_PATH to VBoxManage, which then can't reach the running
+# VirtualBox service: it starts a second one that sees running VMs as off.
+# setup.sh links this file as ~/.local/bin/VBoxManage, ahead of /usr/bin.
+unset LD_PRELOAD LD_LIBRARY_PATH SNAPPY_PRELOAD
+exec /usr/bin/VBoxManage "$@"

@@ -18,4 +18,9 @@ while read -r uuid; do
 done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Make Vagrant (AppImage) use the VBoxManage wrapper, see bin/VBoxManage
+mkdir -p ~/.local/bin
+ln -sf "$SCRIPT_DIR/bin/VBoxManage" ~/.local/bin/VBoxManage
+
 echo "Done. Now, run: source ~/.zshrc && cd $SCRIPT_DIR && vagrant up"

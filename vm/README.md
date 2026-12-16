@@ -14,6 +14,9 @@ Nested virtualization is on, so VMs can run inside it.
 
 - **Vagrant**: download the zip from
   https://developer.hashicorp.com/vagrant/install and put the binary in `~/.local/bin`
+- `~/.local/bin` before `/usr/bin` in `PATH`: `setup.sh` links `bin/VBoxManage`
+  there. Without it, the Vagrant AppImage can't see running VMs and starts them
+  a second time.
 
 ## Usage
 
@@ -37,7 +40,17 @@ VM_PROFILES=iot vagrant provision   # existing VM
 Rerun `setup.sh` at the start of each session (new machine or goinfre wipe):
 it also unregisters VMs that were wiped from goinfre.
 
-`~/Documents` is mounted at `~/Documents` in the VM: edit and commit on the host or in the VM, it's the same folder. Overrides, as env vars:
+`~/Documents` is mounted at `~/Documents` in the VM: edit and commit on the host or in the VM, it's the same folder.
+To mount another folder, e.g. a repo cloned in `/goinfre` for an evaluation,
+pass `SYNC_DIR` (it's mounted at `~/<folder name>`). Pass it again on each
+`vagrant up` / `vagrant reload`, or the mount goes back to `~/Documents`:
+
+```bash
+SYNC_DIR=/goinfre/$USER/Inception-of-Things vagrant up
+make iot SYNC_DIR=/goinfre/$USER/Inception-of-Things
+```
+
+Overrides, as env vars:
 
 | Variable | Default |
 |---|---|
@@ -60,9 +73,12 @@ Add it to the table above.
 
 ## Box
 
-Canonical builds Vagrant boxes only up to 22.04, from `cloud-images.ubuntu.com`
-(not the HashiCorp registry). Debian's are only on the registry; Fedora works
-on VirtualBox 7.0 but VirtualBox inside a Fedora guest breaks easily.
+Ubuntu 22.04, chosen because:
+
+- Official box from `cloud-images.ubuntu.com`, not the HashiCorp registry
+  (not guaranteed after 2026). Canonical builds them only up to 22.04.
+- Debian: boxes only on the registry.
+- Fedora: frequent kernel updates break VirtualBox inside the VM (nested VMs).
 
 The Vagrantfile pins a dated release with its checksum. Old releases get
 pruned: when the download 404s, update `VM_BOX`, `VM_BOX_URL` and
