@@ -37,8 +37,14 @@ VM_PROFILES=iot vagrant up          # new VM
 VM_PROFILES=iot vagrant provision   # existing VM
 ```
 
-Rerun `setup.sh` at the start of each session (new machine or goinfre wipe):
-it also unregisters VMs that were wiped from goinfre.
+Rerun `setup.sh` at the start of each session (new machine or goinfre wipe).
+It also:
+
+- links `.vagrant` to `/goinfre/$USER/vagrant-dev-vm`: Vagrant's state (VM id,
+  SSH key) stays on the machine that has the VM
+- unregisters VMs that were wiped from goinfre
+- registers again the VM in goinfre if VirtualBox forgot it (its registry is
+  in the shared home, so another machine may have unregistered it)
 
 `~/Documents` is mounted at `~/Documents` in the VM: edit and commit on the host or in the VM, it's the same folder.
 To mount another folder, e.g. a repo cloned in `/goinfre` for an evaluation,
