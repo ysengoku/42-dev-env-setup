@@ -28,7 +28,7 @@ vagrant ssh
 ```
 
 Or with the Makefile (`make` lists the targets): `make iot`, `make ssh`,
-`make halt`, `make provision-iot`...
+`make halt`, `make provision-iot`, `make mount`...
 
 With a profile (several: `VM_PROFILES="iot other"`):
 
@@ -46,21 +46,30 @@ It also:
 - registers again the VM in goinfre if VirtualBox forgot it (its registry is
   in the shared home, so another machine may have unregistered it)
 
-`~/Documents` is mounted at `~/Documents` in the VM: edit and commit on the host or in the VM, it's the same folder.
-To mount another folder, e.g. a repo cloned in `/goinfre` for an evaluation,
-pass `SYNC_DIR` (it's mounted at `~/<folder name>`). Pass it again on each
-`vagrant up` / `vagrant reload`, or the mount goes back to `~/Documents`:
+No host folder is mounted by default. To work on a project, mount its folder
+in the running VM at `~/<folder name>`: edit and commit on the host or in the
+VM, it's the same folder.
+
+```bash
+make mount DIR=~/Documents/Inception-of-Things
+make umount DIR=~/Documents/Inception-of-Things
+```
+
+The share is removed when the VM stops: run `make mount` again after each
+`vagrant up` / `vagrant reload`.
+
+To mount a folder at every start instead, pass `SYNC_DIR` on each `vagrant up` /
+`vagrant reload` (without it, the mount is removed):
 
 ```bash
 SYNC_DIR=/goinfre/$USER/Inception-of-Things vagrant up
-make iot SYNC_DIR=/goinfre/$USER/Inception-of-Things
 ```
 
 Overrides, as env vars:
 
 | Variable | Default |
 |---|---|
-| `SYNC_DIR` | `~/Documents` |
+| `SYNC_DIR` | none |
 | `VM_MEMORY` | half the host's RAM, at most its available RAM minus 2 GiB (MiB) |
 | `VM_CPUS` | half the host's CPUs |
 | `VM_PROFILES` | none |

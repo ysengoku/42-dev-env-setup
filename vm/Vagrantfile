@@ -54,10 +54,11 @@ if ARGV[0] == "up" || ARGV[0] == "reload"
   end
 end
 
-# Host folder mounted at ~/<its name> in the VM (e.g. a repo cloned in /goinfre).
-# Read on every command: pass it again on each `up` / `reload`.
-SYNC_DIR = File.expand_path(ENV.fetch("SYNC_DIR", "~/Documents"))
-abort "SYNC_DIR not found: #{SYNC_DIR}" unless File.directory?(SYNC_DIR)
+# Optional host folder mounted at ~/<its name> in the VM (none by default; see
+# also `make mount`). Read on every command: pass it again on each `up` / `reload`.
+SYNC_DIR = ENV["SYNC_DIR"].to_s.empty? ? nil
+  : File.expand_path(ENV["SYNC_DIR"])
+abort "SYNC_DIR not found: #{SYNC_DIR}" if SYNC_DIR && !File.directory?(SYNC_DIR)
 
 PROFILES = ENV.fetch("VM_PROFILES", "").split(/[,\s]+/).reject(&:empty?)
 PROFILES.each do |p|
@@ -72,7 +73,7 @@ Vagrant.configure("2") do |config|
 
   config.vm.hostname = VM_NAME
   config.vm.synced_folder ".", "/vagrant", disabled: true
-  config.vm.synced_folder SYNC_DIR, "/home/vagrant/#{File.basename(SYNC_DIR)}"
+  config.vm.synced_folder SYNC_DIR, "/home/vagrant/#{File.basename(SYNC_DIR)}" if SYNC_DIR
 
   config.vm.provider "virtualbox" do |vb|
     vb.name = VM_NAME

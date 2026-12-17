@@ -4,7 +4,7 @@
 export VAGRANT_HOME := /goinfre/$(USER)/vagrant.d
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up iot provision provision-iot ssh status halt destroy re
+.PHONY: help setup up iot provision provision-iot ssh status halt destroy re mount umount
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
@@ -32,6 +32,23 @@ status: ## Show the VM state
 
 halt: ## Stop the VM (keeps its disk)
 	vagrant halt
+
+VM_NAME := dev-vm
+# zsh leaves ~ unexpanded in DIR=~/...
+HOST_DIR = $(patsubst ~/%,$(HOME)/%,$(DIR))
+
+mount: ## Share a host folder at ~/<name> in the running VM: make mount DIR=<folder>
+	@test -d "$(HOST_DIR)" || { echo "Usage: make mount DIR=<host folder>"; exit 1; }
+	@dir=$$(realpath "$(HOST_DIR)"); name=$$(basename "$$dir"); \
+	VBoxManage sharedfolder add $(VM_NAME) --name "$$name" --hostpath "$$dir" --transient && \
+	vagrant ssh -c "mkdir -p ~/$$name && sudo mount -t vboxsf -o uid=vagrant,gid=vagrant $$name ~/$$name" && \
+	echo "Mounted $$dir at ~/$$name in the VM"
+
+umount: ## Remove the share: make umount DIR=<folder>
+	@test -n "$(HOST_DIR)" || { echo "Usage: make umount DIR=<host folder>"; exit 1; }
+	@name=$$(basename "$$(realpath -m "$(HOST_DIR)")"); \
+	vagrant ssh -c "sudo umount ~/$$name && rmdir ~/$$name"; \
+	VBoxManage sharedfolder remove $(VM_NAME) --name "$$name" --transient
 
 destroy: ## Delete the VM (asks for confirmation)
 	vagrant destroy
